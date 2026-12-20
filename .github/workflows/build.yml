@@ -32,6 +32,10 @@ on:
         default: ''
 
 env:
+  # The release this build publishes, and takes the other repositories' builds
+  # from: `continuous` on main, `beta-build` on the beta branch
+  # (nextbsd/nextbsd#796). The file is the same on both branches.
+  BUILD_RELEASE: ${{ (github.base_ref || github.ref_name) == 'beta' && 'beta-build' || 'continuous' }}
   # nextbsd-toolchain's static LLVM (E23 D2/D3): the pinned 19.1.7.
   LLVM_STATIC_TAG: llvm-static-19.1.7
 
@@ -51,7 +55,7 @@ jobs:
       # pkgconf, bison, flex and python3 with mako, yaml and packaging
       # (nextbsd-toolchain#13). Since nextbsd-toolchain#11 it also
       # carries /opt/mesa-clc, and build-mesa.sh then adds iris and crocus.
-      image: ghcr.io/nextbsd/nextbsd-toolchain:${{ matrix.arch }}-${{ inputs.fbsd_sha && format('fbsd-{0}', inputs.fbsd_sha) || 'latest' }}
+      image: ghcr.io/nextbsd/nextbsd-toolchain:${{ matrix.arch }}-${{ inputs.fbsd_sha && format('fbsd-{0}', inputs.fbsd_sha) || (github.base_ref || github.ref_name) == 'beta' && 'beta' || 'latest' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -74,15 +78,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/sysroot"
-          gh release download continuous \
+          gh release download "$BUILD_RELEASE" \
             --repo nextbsd/nextbsd-freebsd-compat \
             --pattern "nextbsd-base-${{ matrix.arch }}.tar.gz" \
             --output /tmp/base.tar.gz --clobber
-          gh release download continuous \
+          gh release download "$BUILD_RELEASE" \
             --repo nextbsd/nextbsd-displayserver-support \
             --pattern "nextbsd-displayserver-support-${{ matrix.arch }}.tar.gz" \
             --output /tmp/displayserver-support.tar.gz --clobber
-          gh release download continuous \
+          gh release download "$BUILD_RELEASE" \
             --repo nextbsd/nextbsd-xlibs \
             --pattern "nextbsd-xlibs-${{ matrix.arch }}.tar.gz" \
             --output /tmp/xlibs.tar.gz --clobber
@@ -148,7 +152,7 @@ jobs:
   publish:
     needs: build
     # Pushes to main and manual runs from main; never pull requests.
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/beta' && github.event_name == 'workflow_dispatch')) && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -167,11 +171,12 @@ jobs:
               [ -f "out/$f" ] || { echo "missing $f" >&2; exit 1; }
             done
           done
-      - name: Publish to continuous release
+      - name: Publish to release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: continuous
-          name: Continuous Mesa build
+          tag_name: ${{ env.BUILD_RELEASE }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ env.BUILD_RELEASE == 'beta-build' && 'Beta' || 'Continuous' }} Mesa build
           prerelease: true
           fail_on_unmatched_files: true
           files: out/*.tar.gz
