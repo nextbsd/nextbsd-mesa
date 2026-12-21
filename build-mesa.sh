@@ -33,14 +33,14 @@
 # ports tree or ports tools, and nothing links against nextbsd-userland.
 #
 # EXECUTION CONTEXT (set up by CI before this runs)
-#   Inside the nextbsd-toolchain container (pinned clang/lld 19.1.7 in
+#   Inside the nextbsd-toolchain container (pinned clang/lld 21.1.8 in
 #   $CROSS_BINDIR, meson, ninja, pkgconf, bison, flex, python3 with mako and
 #   yaml), with $SYSROOT holding, in this order, compat's `continuous` base,
 #   nextbsd-displayserver-support's `continuous` artifact (libdrm, expat and
 #   the other shared display-server libraries in /usr, .pc files in
 #   /usr/libdata/pkgconfig) and nextbsd-xlibs' `continuous` artifact (the X
 #   client libraries in /usr/X11), and $LLVM_STATIC holding
-#   nextbsd-toolchain's static LLVM 19.1.7 for this arch. $SYSROOT is scratch:
+#   nextbsd-toolchain's static LLVM 21.1.8 for this arch. $SYSROOT is scratch:
 #   this script installs every component into its /usr/X11 as it goes.
 #
 # USAGE
@@ -56,7 +56,7 @@ set -euo pipefail
 : "${TA:?set TA to the target_arch (amd64 / aarch64)}"
 : "${SYSROOT:?set SYSROOT to the staged NextBSD base with nextbsd-displayserver-support and nextbsd-xlibs}"
 : "${CROSS_BINDIR:?set CROSS_BINDIR to the dir holding the cross clang/lld}"
-: "${LLVM_STATIC:?set LLVM_STATIC to the unpacked llvm-19-nextbsd-<arch> tree}"
+: "${LLVM_STATIC:?set LLVM_STATIC to the unpacked llvm-21-nextbsd-<arch> tree}"
 : "${DESTDIR:=/stage}"
 : "${DESTDIR_X11:=/stage-x11}"
 # Host libraries for Intel's mesa_clc (nextbsd-toolchain#11), in the toolchain
@@ -78,7 +78,7 @@ MESA_CROSS="$ROOT/cross"
 X_PREFIX=/usr/X11
 
 # The pinned LLVM (E23 D2): the static LLVM must be this release.
-LLVM_VERSION=19.1.7
+LLVM_VERSION=21.1.8
 
 case "$T" in
     amd64) CROSS_TRIPLE=x86_64-unknown-freebsd ;;
@@ -427,7 +427,7 @@ sys.exit(bad)
 ' "$1" "$SYSROOT" "$X_PREFIX" || fail "meson dependencies matching $1 do not all come from /usr"
 }
 
-# The static LLVM (nextbsd-toolchain release llvm-static-19.1.7) is the
+# The static LLVM (nextbsd-toolchain release llvm-static-21.1.8) is the
 # pinned release, built for this target, static, with RTTI (Mesa's cpp_rtti
 # default must match).
 llvm_check() {
@@ -579,7 +579,7 @@ EOF
 #   arm64  v3d, vc4 (with kmsro), virgl, llvmpipe, softpipe
 # No nouveau, no Vulkan, lavapipe or zink (phase 2, nextbsd-mesa#2).
 #
-# LLVM: nextbsd-toolchain's static LLVM 19.1.7 (llvm-config in the cross
+# LLVM: nextbsd-toolchain's static LLVM 21.1.8 (llvm-config in the cross
 # file), linked into libgallium only (E23 D3); nothing LLVM ships.
 # patches/mesa 0002 stops radeonsi demanding the AMDGPU component (D8).
 #

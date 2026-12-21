@@ -27,6 +27,6 @@ the LLVM note below applies to the core's `libgallium-26.2.5.so`.
 | `mesa` | freedesktop.org, `mesa/mesa` | 26.2.5 | MIT for the code built here (`docs/license.rst`); some files are under other permissive licences per their headers (BSD, SGI Free Software License B, Apache-2.0 with LLVM exception in vendored parts) |
 | `glu` | freedesktop.org, `mesa/glu` | 9.0.3 | SGI Free Software License B 2.0 (per-file headers) |
 
-Linked in but not shipped on its own: **LLVM 19.1.7** (nextbsd-toolchain's
+Linked in but not shipped on its own: **LLVM 21.1.8** (nextbsd-toolchain's
 static libraries, statically linked into `libgallium-26.2.5.so`), under
 Apache-2.0 with LLVM exceptions.

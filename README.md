@@ -7,7 +7,7 @@ repos in E23
 epic nextbsd/nextbsd#561), built by hand in this order:
 
 ```
-nextbsd-toolchain   clang/lld 19.1.7 (+ the tiny static LLVM for llvmpipe)
+nextbsd-toolchain   clang/lld 21.1.8 (+ the tiny static LLVM for llvmpipe)
         │
 nextbsd-displayserver-support   libdrm, expat, ... in /usr (E25)
         │
@@ -61,7 +61,7 @@ unpacks into `.build/src/` and builds out of tree under `.build/`.
 ## Build model
 
 `build-mesa.sh` runs inside the `nextbsd-toolchain` container (the
-pinned clang/lld 19.1.7, meson, ninja, pkgconf, bison, flex, Python with mako
+pinned clang/lld 21.1.8, meson, ninja, pkgconf, bison, flex, Python with mako
 and yaml). CI stages the sysroot and the LLVM first:
 
 | Input | From | Where |
@@ -69,7 +69,7 @@ and yaml). CI stages the sysroot and the LLVM first:
 | NextBSD base | `nextbsd-freebsd-compat` release `continuous`, `nextbsd-base-<arch>.tar.gz` | `$SYSROOT` |
 | libdrm, expat, pixman, freetype, fontconfig, libxkbcommon, xkeyboard-config, epoll-shim, libudev, libevdev, mtdev, libinput, linux-input-shim | `nextbsd-displayserver-support` release `continuous`, `nextbsd-displayserver-support-<arch>.tar.gz` | `$SYSROOT/usr` (`.pc` files in `/usr/libdata/pkgconfig`) |
 | X client libraries, `libxshmfence` | `nextbsd-xlibs` release `continuous`, `nextbsd-xlibs-<arch>.tar.gz` | `$SYSROOT/usr/X11` |
-| static LLVM 19.1.7 | `nextbsd-toolchain` release `llvm-static-19.1.7`, `nextbsd-llvm-static-19.1.7-<arch>.tar.xz`, checked against its `.sha256` | `$LLVM_STATIC` (`/opt/llvm-19-nextbsd-<arch>`) |
+| static LLVM 21.1.8 | `nextbsd-toolchain` release `llvm-static-21.1.8`, `nextbsd-llvm-static-21.1.8-<arch>.tar.xz`, checked against its `.sha256` | `$LLVM_STATIC` (`/opt/llvm-21-nextbsd-<arch>`) |
 
 | Variable | Meaning |
 |---|---|

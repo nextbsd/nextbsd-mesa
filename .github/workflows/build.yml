@@ -6,7 +6,7 @@ name: Build NextBSD Mesa (libglvnd, Mesa, libGLU)
 # `continuous` base, then nextbsd-displayserver-support's `continuous` artifact
 # (libdrm, expat and the other shared display-server libraries in /usr), then
 # nextbsd-xlibs' `continuous` artifact (the X client libraries in /usr/X11);
-# LLVM is nextbsd-toolchain's static llvm-static-19.1.7 release. Same shape as nextbsd-xlibs (wiki:
+# LLVM is nextbsd-toolchain's static llvm-static-21.1.8 release. Same shape as nextbsd-xlibs (wiki:
 # Source-Repo-Conventions). Publishes two artifacts per arch to this repo's
 # `continuous` release on pushes to main and on manual runs from main (pull
 # requests build only): nextbsd-mesa-<arch>.tar.gz, the X-free core, and
@@ -36,8 +36,8 @@ env:
   # from: `continuous` on main, `beta-build` on the beta branch
   # (nextbsd/nextbsd#796). The file is the same on both branches.
   BUILD_RELEASE: ${{ (github.base_ref || github.ref_name) == 'beta' && 'beta-build' || 'continuous' }}
-  # nextbsd-toolchain's static LLVM (E23 D2/D3): the pinned 19.1.7.
-  LLVM_STATIC_TAG: llvm-static-19.1.7
+  # nextbsd-toolchain's static LLVM (E23 D2/D3): the pinned 21.1.8.
+  LLVM_STATIC_TAG: llvm-static-21.1.8
 
 jobs:
   build:
@@ -50,7 +50,7 @@ jobs:
           - { arch: amd64, target_arch: amd64 }
           - { arch: arm64, target_arch: aarch64 }
     container:
-      # Per-arch toolchain image: the pinned llvmorg-19.1.7 clang, lld and LLVM
+      # Per-arch toolchain image: the pinned llvmorg-21.1.8 clang, lld and LLVM
       # binutils at $CROSS_BINDIR (set by the image), plus meson 1.12.1, ninja,
       # pkgconf, bison, flex and python3 with mako, yaml and packaging
       # (nextbsd-toolchain#13). Since nextbsd-toolchain#11 it also
@@ -96,7 +96,7 @@ jobs:
 
       # The static LLVM for llvmpipe, linked into libgallium and never shipped
       # on its own. Checked against the release's .sha256, then unpacked to
-      # /opt/llvm-19-nextbsd-<arch> (bin/llvm-config answers for the target).
+      # /opt/llvm-21-nextbsd-<arch> (bin/llvm-config answers for the target).
       - name: Fetch static LLVM ${{ env.LLVM_STATIC_TAG }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -108,7 +108,7 @@ jobs:
             --pattern "$f" --pattern "$f.sha256" --clobber
           sha256sum -c "$f.sha256"
           tar -C /opt -xJf "$f"
-          cat "/opt/llvm-19-nextbsd-${{ matrix.arch }}/BUILD-INFO"
+          cat "/opt/llvm-21-nextbsd-${{ matrix.arch }}/BUILD-INFO"
 
       # Two Mesa builds (core without X, then X) sharing one libgallium;
       # build-mesa.sh splits the result into /stage (core) and /stage-x11 (X)
@@ -118,7 +118,7 @@ jobs:
           T: ${{ matrix.arch }}
           TA: ${{ matrix.target_arch }}
           SYSROOT: ${{ github.workspace }}/sysroot
-          LLVM_STATIC: /opt/llvm-19-nextbsd-${{ matrix.arch }}
+          LLVM_STATIC: /opt/llvm-21-nextbsd-${{ matrix.arch }}
           DESTDIR: /stage
           DESTDIR_X11: /stage-x11
         run: ./build-mesa.sh

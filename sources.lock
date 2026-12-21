@@ -10,8 +10,8 @@
 # Not listed, because they are not upstream sources built here:
 # nextbsd-displayserver-support's `continuous` artifact (libdrm, expat, ...)
 # and nextbsd-xlibs' `continuous` artifact (the X client libraries), staged
-# into the sysroot by CI, and nextbsd-toolchain's static LLVM 19.1.7 (release
-# llvm-static-19.1.7, checked against its .sha256 by CI).
+# into the sysroot by CI, and nextbsd-toolchain's static LLVM 21.1.8 (release
+# llvm-static-21.1.8, checked against its .sha256 by CI).
 
 # libglvnd: the release tarball attached to upstream's v1.7.0 release. SHA-256
 # also matches FreeBSD ports' graphics/libglvnd/distinfo.
