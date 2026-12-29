@@ -166,7 +166,7 @@ libgallium export the same symbols.
 | Arch | Gallium drivers | DRI names |
 |---|---|---|
 | amd64 | `iris`, `crocus`, `radeonsi` (ACO only), `r600`, `virgl`, `llvmpipe`, `softpipe` | `iris`, `crocus`, `radeonsi`, `r600`, `virtio_gpu`, `swrast`, `kms_swrast` |
-| arm64 | `v3d`, `vc4`, `virgl`, `llvmpipe`, `softpipe` | `v3d`, `vc4` and the kmsro display names, `virtio_gpu`, `swrast`, `kms_swrast` |
+| arm64 | `v3d`, `vc4`, `lima`, `virgl`, `llvmpipe`, `softpipe` | `v3d`, `vc4`, `lima` and the kmsro display names (`sun4i-drm` for the Allwinner A64), `virtio_gpu`, `swrast`, `kms_swrast` |
 
 - **LLVM** is linked statically into `libgallium` only (D3); no `libLLVM`
   ships, and `libgbm.so.1` (all NVIDIA uses) links neither LLVM nor
