@@ -27,6 +27,9 @@
 # NextBSD's own, for Mali-400: the lima shader compiler gave two uniform loads
 # the same value; glamor drew gradients flat.
 0012-lima-ppir-keep-source-of-pipelined-load.patch
+# NextBSD's own, for Mali-400: the true fragment precision (half floats) for
+# glGetShaderPrecisionFormat, which glamor asks for.
+0013-lima-report-fragment-highp-precision.patch
 #
 # Not carried from nextbsd-ports graphics/mesa-dri/files (E23 D11):
 #   patch-meson.build's POWER8 hunk, patch-src_gallium_drivers_llvmpipe_lp__rast__tri.c

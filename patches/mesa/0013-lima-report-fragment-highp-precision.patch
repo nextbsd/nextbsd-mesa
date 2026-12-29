@@ -1,0 +1,60 @@
+Description: lima: report the real precision of highp in fragment shaders
+ The Mali-400 fragment processor has 16-bit floats only and lima accepts highp
+ all the same, but glGetShaderPrecisionFormat() answered with the 32-bit
+ defaults. Programs could not see that their math overflows at 65504. The new
+ shader cap no_fp32 makes all three precisions report 15, 15, 10.
+Origin: NextBSD
+Forwarded: no
+---
+--- a/docs/gallium/screen.rst
++++ b/docs/gallium/screen.rst
+@@ -722,6 +722,8 @@
+ * ``pipe_shader_caps.integers``: Whether integer opcodes are supported.
+   If unsupported, only float opcodes are supported.
+ * ``pipe_shader_caps.int64_atomics``: Whether int64 atomic opcodes are supported. The device needs to support add, sub, swap, cmpswap, and, or, xor, min, and max.
++* ``pipe_shader_caps.no_fp32``: Whether the hardware has no 32-bit float
++  operations, so that highp is computed in half precision as well.
+ * ``pipe_shader_caps.fp16``: Whether half precision floating-point opcodes are supported.
+    If unsupported, half precision ops need to be lowered to full precision.
+ * ``pipe_shader_caps.fp16_derivatives``: Whether half precision floating-point
+--- a/src/gallium/drivers/lima/lima_screen.c
++++ b/src/gallium/drivers/lima/lima_screen.c
+@@ -134,6 +134,7 @@
+    caps->max_texture_samplers = 16; /* need investigate */
+    caps->max_temps = 256; /* need investigate */
+    caps->indirect_const_addr = true;
++   caps->no_fp32 = true;
+ }
+ 
+ static void
+--- a/src/gallium/include/pipe/p_defines.h
++++ b/src/gallium/include/pipe/p_defines.h
+@@ -798,6 +798,7 @@
+    bool subroutines; /* BGNSUB, ENDSUB, CAL, RET */
+    bool integers;
+    bool int64_atomics;
++   bool no_fp32; /* highp floats are computed in half precision */
+    bool fp16;
+    bool fp16_derivatives;
+    bool fp16_const_buffers;
+--- a/src/mesa/state_tracker/st_extensions.c
++++ b/src/mesa/state_tracker/st_extensions.c
+@@ -315,13 +315,17 @@
+          }
+       }
+ 
+-      if (screen->shader_caps[sh].fp16) {
++      if (screen->shader_caps[sh].fp16 || screen->shader_caps[sh].no_fp32) {
+          pc->LowFloat.RangeMin = 15;
+          pc->LowFloat.RangeMax = 15;
+          pc->LowFloat.Precision = 10;
+          pc->MediumFloat = pc->LowFloat;
+       }
+ 
++      if (screen->shader_caps[sh].no_fp32) {
++         pc->HighFloat = pc->LowFloat;
++      }
++
+       if (pc->MaxInstructions &&
+           (!screen->shader_caps[sh].indirect_const_addr ||
+            pc->MaxUniformBlocks < 12)) {
