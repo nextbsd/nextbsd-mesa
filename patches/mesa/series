@@ -24,6 +24,9 @@
 # NextBSD's own: v3d GPU context priority (EGL_IMG_context_priority) on the
 # v3d kernel driver's per-fd priority UAPI (nextbsd/apps-windowserver#74).
 0011-v3d-context-priority.patch
+# NextBSD's own, for Mali-400: the lima shader compiler gave two uniform loads
+# the same value; glamor drew gradients flat.
+0012-lima-ppir-keep-source-of-pipelined-load.patch
 #
 # Not carried from nextbsd-ports graphics/mesa-dri/files (E23 D11):
 #   patch-meson.build's POWER8 hunk, patch-src_gallium_drivers_llvmpipe_lp__rast__tri.c
