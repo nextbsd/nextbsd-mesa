@@ -576,7 +576,7 @@ EOF
 #   amd64  iris, crocus (their shaders compiled by the build-host mesa_clc,
 #          host_mesa_clc), radeonsi (ACO only, -Damd-use-llvm=false), r600,
 #          virgl, llvmpipe, softpipe
-#   arm64  v3d, vc4 (with kmsro), virgl, llvmpipe, softpipe
+#   arm64  v3d, vc4, lima (with kmsro), virgl, llvmpipe, softpipe
 # No nouveau, no Vulkan, lavapipe or zink (phase 2, nextbsd-mesa#2).
 #
 # LLVM: nextbsd-toolchain's static LLVM 19.1.7 (llvm-config in the cross
@@ -608,7 +608,7 @@ build_mesa() {
     local drivers clc=() common
     case "$T" in
         amd64) drivers=radeonsi,r600,virgl,llvmpipe,softpipe ;;
-        arm64) drivers=v3d,vc4,virgl,llvmpipe,softpipe ;;
+        arm64) drivers=v3d,vc4,lima,virgl,llvmpipe,softpipe ;;
     esac
     if [ "$INTEL_ON" = 1 ]; then
         drivers="iris,crocus,$drivers"
@@ -701,7 +701,7 @@ mesa_core_checks() {
     local want="swrast kms_swrast virtio_gpu"
     case "$T" in
         amd64) want="$want radeonsi r600" ;;
-        arm64) want="$want v3d vc4" ;;
+        arm64) want="$want v3d vc4 lima sun4i-drm" ;;
     esac
     if [ "$INTEL_ON" = 1 ]; then want="$want iris crocus"; fi
     for d in $want; do

@@ -1,0 +1,105 @@
+Description: lima/ppir: keep the source of a mov behind a pipelined load
+ A load that writes straight to a register gets a mov with the load as a
+ pipeline source. ppir_node_insert_mov() leaves the source node of that mov
+ empty, because a register can have several writers. When the scheduler merges
+ two such movs into one instruction, the second load finds the uniform slot
+ taken and needs a mov of its own, but its user is looked up by source node
+ and is not found. The user keeps reading ^uniform and so gets the value of
+ the first load.
+ .
+ Seen in glamor's gradient shader on Mali-400: "stop_color_before" and
+ "stop_color_after" are assigned next to each other in the branches of an if.
+ Both got the later color, and gradients of 2 colors were drawn flat.
+Origin: NextBSD
+Forwarded: no
+---
+--- a/src/gallium/drivers/lima/ir/pp/lower.c
++++ b/src/gallium/drivers/lima/ir/pp/lower.c
+@@ -95,6 +95,22 @@
+    return true;
+ }
+ 
++/* Connect a load to the mov created for it through a pipeline register.
++ *
++ * If the load wrote to a register, ppir_node_insert_mov() leaves the source of
++ * the mov without a node. ppir_node_to_instr() finds the user of a load by
++ * that node when the pipeline register is taken by another load, and without
++ * it the mov silently reads the other load's value. */
++static void ppir_lower_pipeline_load_mov(ppir_node *move, ppir_node *load,
++                                         ppir_pipeline pipeline)
++{
++   ppir_dest *dest = ppir_node_get_dest(load);
++
++   dest->type = ppir_target_pipeline;
++   dest->pipeline = pipeline;
++   ppir_node_target_assign(ppir_node_get_src(move, 0), load);
++}
++
+ static bool ppir_lower_load(ppir_block *block, ppir_node *node)
+ {
+    ppir_dest *dest = ppir_node_get_dest(node);
+@@ -135,9 +151,7 @@
+    if (unlikely(!move))
+       return false;
+ 
+-   ppir_src *mov_src = ppir_node_get_src(move, 0);
+-   mov_src->type = dest->type = ppir_target_pipeline;
+-   mov_src->pipeline = dest->pipeline = ppir_pipeline_reg_uniform;
++   ppir_lower_pipeline_load_mov(move, node, ppir_pipeline_reg_uniform);
+ 
+    return true;
+ }
+@@ -187,9 +201,7 @@
+    ppir_debug("lower texture create move %d for %d\n",
+               move->index, node->index);
+ 
+-   ppir_src *mov_src = ppir_node_get_src(move, 0);
+-   mov_src->type = dest->type = ppir_target_pipeline;
+-   mov_src->pipeline = dest->pipeline = ppir_pipeline_reg_sampler;
++   ppir_lower_pipeline_load_mov(move, node, ppir_pipeline_reg_sampler);
+ 
+    return true;
+ }
+--- a/src/gallium/drivers/lima/ir/pp/node_to_instr.c
++++ b/src/gallium/drivers/lima/ir/pp/node_to_instr.c
+@@ -22,6 +22,8 @@
+  *
+  */
+ 
++#include "util/bitscan.h"
++
+ #include "ppir.h"
+ 
+ 
+@@ -163,19 +165,27 @@
+       assert(dest->type == ppir_target_pipeline);
+       ppir_pipeline pipeline_reg = dest->pipeline;
+ 
+-      /* Turn dest back to SSA, so we can update predecessors */
++      /* Turn dest back to SSA, so we can update predecessors. The load may
++       * have written to a register before it was pipelined, then there is no
++       * SSA information to go back to. */
++      dest->type = ppir_target_ssa;
++      dest->ssa = (ppir_reg) {
++         .index = -1,
++         .num_components = util_last_bit(dest->write_mask),
++      };
++
+       ppir_node *succ = ppir_node_first_succ(node);
++      ASSERTED bool found = false;
+ 
+       /* Single succ can still have multiple references to this node */
+       for (int i = 0; i < ppir_node_get_src_num(succ); i++) {
+          ppir_src *src = ppir_node_get_src(succ, i);
+          if (src && src->node == node) {
+-            /* Can consume uniforms directly */
+-            dest->type = ppir_target_ssa;
+-            dest->ssa.index = -1;
+             ppir_node_target_assign(src, node);
++            found = true;
+          }
+       }
++      assert(found);
+ 
+       ppir_node *move = ppir_node_insert_mov(node);
+       if (unlikely(!move))
